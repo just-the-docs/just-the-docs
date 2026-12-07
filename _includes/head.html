@@ -14,47 +14,51 @@
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
 
-  {% if site.color_scheme_options and site.color_scheme_options.enable_localstorage %}
+  {%- comment -%} data-jtd-theme marks the stylesheets for jtd.getTheme() and jtd.setTheme(). {%- endcomment -%}
+  {% if site.color_scheme == "auto" %}
+  <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-light.css' | relative_url }}" media="(prefers-color-scheme: light)" data-jtd-theme="light">
+  <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-dark.css' | relative_url }}" media="(prefers-color-scheme: dark)" data-jtd-theme="dark">
+  {% else %}
+    {%- if site.color_scheme and site.color_scheme != "nil" -%}
+      {%- assign jtd_scheme = site.color_scheme -%}
+    {%- else -%}
+      {%- assign jtd_scheme = "light" -%}
+    {%- endif %}
+  <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-default.css' | relative_url }}" data-jtd-theme="{{ jtd_scheme }}">
+  {% endif %}
+
+  {% if site.color_scheme_options.enable_localstorage %}
+    {%- if site.color_scheme_options.switch_options -%}
+      {%- assign jtd_switch_options = site.color_scheme_options.switch_options -%}
+    {%- else -%}
+      {%- assign jtd_switch_options = "auto,light,dark" | split: "," -%}
+    {%- endif %}
   <script>
-    (function(){
-      function createThemeStylesheet(theme, media) {
-        var link  = document.createElement('link');
-        link.rel  = 'stylesheet';
-        link.type = 'text/css';
-        link.href = "{{ '/assets/css/just-the-docs-*.css' | relative_url }}".replace("*",theme);
-        if(media) link.media = media;
-        return link;
-      }
-
-      var theme = window.localStorage.getItem('theme');
-      var head = document.getElementsByTagName('head')[0];
-
-      if (theme === null) {
-        theme = "{{ site.color_scheme }}";
-      }
-
-      if (theme === "nil") {
-        theme = "default";
-      }
-
-      if (theme === "auto") {
-        head.appendChild(createThemeStylesheet('light', '(prefers-color-scheme: light)'));
-        head.appendChild(createThemeStylesheet('dark', '(prefers-color-scheme: dark)'));
-      } else {
-        head.appendChild(createThemeStylesheet(theme || "default"));
-      }
+    {%- comment -%}
+      Applies the scheme stored by the switch before the page is shown. Sites on the same origin
+      share localStorage, hence the baseurl in the key and the check against switch_options.
+    {%- endcomment %}
+    (function () {
+      var theme = null;
+      try {
+        theme = window.localStorage.getItem({{ 'jtd-theme' | append: site.baseurl | jsonify }});
+      } catch (e) {}
+      if ({{ jtd_switch_options | jsonify }}.indexOf(theme) === -1) return;
+      var links = document.querySelectorAll('link[data-jtd-theme]');
+      var themes = theme === 'auto' ? ['light', 'dark'] : [theme];
+      themes.forEach(function (name) {
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = "{{ '/assets/css/just-the-docs-' | relative_url }}" + name + '.css';
+        link.setAttribute('data-jtd-theme', name);
+        link.setAttribute('blocking', 'render');
+        if (theme === 'auto') link.media = '(prefers-color-scheme: ' + name + ')';
+        links[0].before(link);
+      });
+      links.forEach(function (link) { link.remove(); });
+      document.documentElement.setAttribute('data-jtd-theme', theme);
     })();
   </script>
-  {% else %}
-    {% case site.color_scheme %}
-    {% when "auto" %}
-      <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-light.css' | relative_url }}" type="text/css" media="(prefers-color-scheme: light)">
-      <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-dark.css' | relative_url }}" type="text/css" media="(prefers-color-scheme: dark)">
-    {% when nil %}
-      <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-default.css' | relative_url }}" type="text/css">
-    {% else %}
-      <link rel="stylesheet" href="{{ site.color_scheme | prepend: '/assets/css/just-the-docs-' | append: '.css' | relative_url }}" type="text/css">
-    {% endcase %}
   {% endif %}
 
   <link rel="stylesheet" href="{{ '/assets/css/just-the-docs-head-nav.css' | relative_url }}" id="jtd-head-nav-stylesheet">

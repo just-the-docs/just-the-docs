@@ -505,58 +505,93 @@ function searchLoaded(index, docs) {
 
 // Switch theme
 
-jtd.getTheme = function() {
-  var cssFile = document.querySelector('[rel="stylesheet"]');
-  if(cssFile.hasAttribute('media')) return 'auto';
+// Sites that override head.html without data-jtd-theme get the first stylesheet, as before.
 
-  var cssFileHref = cssFile.getAttribute('href');
-  return cssFileHref.substring(cssFileHref.lastIndexOf('-') + 1, cssFileHref.length - 4);
+jtd.getTheme = function() {
+  var links = document.querySelectorAll('link[data-jtd-theme]');
+  if (links.length === 0) {
+    var cssFileHref = document.querySelector('[rel="stylesheet"]').getAttribute('href');
+    return cssFileHref.substring(cssFileHref.lastIndexOf('-') + 1, cssFileHref.length - 4);
+  }
+  return links[0].media ? 'auto' : links[0].getAttribute('data-jtd-theme');
 }
 
 jtd.setTheme = function(theme) {
-  function createThemeStylesheet(theme, media) {
-    var link  = document.createElement('link');
-    link.rel  = 'stylesheet';
-    link.type = 'text/css';
-    link.href = "{{ '/assets/css/just-the-docs-*.css' | relative_url }}".replace("*",theme);
-    if(media) link.media = media;
-    return link;
+  var href = function(name) {
+    return '{{ "/assets/css/just-the-docs-" | relative_url }}' + name + '.css';
+  };
+  var oldLinks = document.querySelectorAll('link[data-jtd-theme]');
+  if (oldLinks.length === 0) {
+    document.querySelector('[rel="stylesheet"]').setAttribute('href', href(theme === 'auto' ? 'light' : theme));
+    return;
   }
-  var cssFiles = [...document.querySelectorAll('[rel="stylesheet"]')];
-  if(theme === "auto") {
-    cssFiles.at(-1).insertAdjacentElement('afterend', createThemeStylesheet('light', '(prefers-color-scheme: light)'));
-    cssFiles.at(-1).insertAdjacentElement('afterend', createThemeStylesheet('dark', '(prefers-color-scheme: dark)'));
-  } else {
-    cssFiles.at(-1).insertAdjacentElement('afterend', createThemeStylesheet(theme || "default"));
-  }
-  setTimeout(() => cssFiles.forEach(it => it.remove()), 100);
+  var names = theme === 'auto' ? ['light', 'dark'] : [theme];
+  var pending = names.length;
+  var newLinks = [];
+  names.forEach(function(name) {
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href(name);
+    link.setAttribute('data-jtd-theme', name);
+    if (theme === 'auto') {
+      link.media = '(prefers-color-scheme: ' + name + ')';
+    }
+    // The old stylesheets stay until all new ones have loaded, or if one fails.
+    link.addEventListener('load', function() {
+      if (--pending === 0) {
+        oldLinks.forEach(function(oldLink) { oldLink.remove(); });
+        {%- if site.color_scheme_options.enable_switch %}
+        updateThemeSwitch();
+        {%- endif %}
+      }
+    });
+    link.addEventListener('error', function() {
+      newLinks.forEach(function(newLink) { newLink.remove(); });
+    });
+    newLinks.push(link);
+    oldLinks[0].before(link);
+  });
 }
 
-jtd.switchThemeButton = function(button, event) {
-  {% if site.color_scheme_options and site.color_scheme_options.switch_options %}
-  const themes = {{ site.color_scheme_options.switch_options | jsonify }};
-  {% else %}
-  const themes = ["auto", "light", "dark"];
-  {% endif %}
-  var currentTheme = jtd.getTheme();
-  var nextTheme = themes[(themes.indexOf(currentTheme)+1)%themes.length];
-  jtd.setTheme(nextTheme);
-  button.getElementsByTagName('svg')[0].getElementsByTagName('use')[0].setAttribute('href',`#svg-${nextTheme}`);
-  {% if site.color_scheme_options and site.color_scheme_options.enable_localstorage  %}
-  window.localStorage.setItem('theme', nextTheme);
-  {% endif %}
+{%- if site.color_scheme_options.enable_switch %}
+
+{%- if site.color_scheme_options.switch_options %}
+var jtdThemeSwitchOptions = {{ site.color_scheme_options.switch_options | jsonify }};
+{%- else %}
+var jtdThemeSwitchOptions = ['auto', 'light', 'dark'];
+{%- endif %}
+
+function nextTheme() {
+  var themes = jtdThemeSwitchOptions;
+  return themes[(themes.indexOf(jtd.getTheme()) + 1) % themes.length];
+}
+
+function updateThemeSwitch() {
+  var button = document.getElementById('color-scheme-switch');
+  if (!button) return;
+  var theme = jtd.getTheme();
+  var icon = theme === 'auto' || theme === 'dark' ? theme : 'light';
+  button.querySelector('use').setAttribute('href', '#svg-' + icon);
+  button.setAttribute('aria-label', 'Color scheme: ' + theme + '. Switch to ' + nextTheme() + '.');
+}
+
+jtd.switchThemeButton = function() {
+  var theme = nextTheme();
+  jtd.setTheme(theme);
+  {%- if site.color_scheme_options.enable_localstorage %}
+  try {
+    window.localStorage.setItem({{ 'jtd-theme' | append: site.baseurl | jsonify }}, theme);
+  } catch (e) {}
+  {%- endif %}
 }
 
 function initSwitchThemeButton() {
-  var buttons = [...document.getElementsByClassName("color-scheme-switch-theme-button")];
-  {% if site.color_scheme_options and site.color_scheme_options.enable_localstorage  != false %}
-  theme = window.localStorage.getItem('theme');
-  if(theme != null){
-    buttons.forEach(button => button.getElementsByTagName('svg')[0].getElementsByTagName('use')[0].setAttribute('href',`#svg-${theme}`));
-  }
-  {% endif %}
-  buttons.forEach(button => jtd.addEvent(button, 'click', event => jtd.switchThemeButton(button, event)));
+  var button = document.getElementById('color-scheme-switch');
+  if (!button) return;
+  updateThemeSwitch();
+  jtd.addEvent(button, 'click', jtd.switchThemeButton);
 }
+{%- endif %}
 
 // Note: pathname can have a trailing slash on a local jekyll server
 // and not have the slash on GitHub Pages
@@ -626,7 +661,7 @@ jtd.onReady(function(){
   {%- if site.search_enabled != false %}
   initSearch();
   {%- endif %}
-  {%- if site.enable_switch_color_scheme != false %}
+  {%- if site.color_scheme_options.enable_switch %}
   initSwitchThemeButton();
   {%- endif %}
 });
