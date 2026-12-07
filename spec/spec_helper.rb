@@ -52,6 +52,19 @@ end
 Capybara.default_driver = :chrome_headless
 Capybara.javascript_driver = :chrome_headless
 
+# Capybara 3.40 clears the browser storage between examples with origin '*', which Chrome 158 and
+# later reject ("* is not a valid URL"). Clear the test server's origin instead.
+require 'capybara/selenium/driver'
+require 'capybara/selenium/driver_specializations/chrome_driver'
+Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
+  def execute_cdp(cmd, params = {})
+    if cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+      params = params.merge(origin: Capybara.current_session.server.base_url)
+    end
+    super
+  end
+end)
+
 Capybara::Screenshot.register_driver(:chrome_headless) do |driver, path|
   driver.save_screenshot(path)
 end
