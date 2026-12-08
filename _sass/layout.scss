@@ -156,12 +156,36 @@
   }
 }
 
+button.site-button {
+  background: none;
+  border: none;
+}
+
 .site-button {
   display: flex;
   height: 100%;
   padding: $gutter-spacing-sm;
   align-items: center;
   outline-offset: -1px; // Fixes outline clipping on both desktop/mobile "views"
+
+  .site-button-icon {
+    width: #{$sp-4 * 1.2};
+    height: #{$sp-4 * 1.2};
+    align-self: center;
+    color: $grey-dk-000;
+  }
+
+  &:hover,
+  &:focus,
+  &:active {
+    .site-button-icon {
+      color: $link-color;
+    }
+  }
+}
+
+.color-scheme-switch-theme-button {
+  cursor: pointer;
 }
 
 @include mq(md) {
