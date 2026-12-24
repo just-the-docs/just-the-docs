@@ -222,6 +222,7 @@ DEPENDENCIES
   axe-core-capybara
   axe-core-rspec
   base64
+  bigdecimal
   bundler (>= 2.3.5)
   capybara
   capybara-screenshot
