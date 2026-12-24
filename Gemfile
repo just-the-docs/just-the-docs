@@ -3,6 +3,7 @@ gemspec
 
 gem "base64"
 gem "csv"
+gem "bigdecimal"
 
 gem "jekyll-github-metadata", ">= 2.15"
 
