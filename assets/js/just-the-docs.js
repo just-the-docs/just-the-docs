@@ -424,6 +424,12 @@ function searchLoaded(index, docs) {
   const updateSearchFocus = function(evt) {
     const nextFocusedElement = evt.relatedTarget;
 
+    // Focus moved to nothing focusable (e.g. a blank area, or blur()). Hide!
+    if (!nextFocusedElement) {
+      hideSearch();
+      return;
+    }
+
     // Re-focusing on search bar - "keep focus"
     if (nextFocusedElement.id === 'search-input') return;
 
@@ -436,6 +442,13 @@ function searchLoaded(index, docs) {
 
   searchInput.addEventListener('focusout', updateSearchFocus);
   searchResults.addEventListener('focusout', updateSearchFocus);
+
+  // Safari doesn't focus links on click, so pressing on a result would look like
+  // focus leaving the search, and hide the result before it's clicked. Keep the
+  // current focus instead.
+  jtd.addEvent(searchResults, 'mousedown', function(e){
+    e.preventDefault();
+  });
 
   jtd.addEvent(searchInput, 'keyup', function(e){
     switch (e.keyCode) {
