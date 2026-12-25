@@ -505,15 +505,93 @@ function searchLoaded(index, docs) {
 
 // Switch theme
 
+// Sites that override head.html without data-jtd-theme get the first stylesheet, as before.
+
 jtd.getTheme = function() {
-  var cssFileHref = document.querySelector('[rel="stylesheet"]').getAttribute('href');
-  return cssFileHref.substring(cssFileHref.lastIndexOf('-') + 1, cssFileHref.length - 4);
+  var links = document.querySelectorAll('link[data-jtd-theme]');
+  if (links.length === 0) {
+    var cssFileHref = document.querySelector('[rel="stylesheet"]').getAttribute('href');
+    return cssFileHref.substring(cssFileHref.lastIndexOf('-') + 1, cssFileHref.length - 4);
+  }
+  return links[0].media ? 'auto' : links[0].getAttribute('data-jtd-theme');
 }
 
 jtd.setTheme = function(theme) {
-  var cssFile = document.querySelector('[rel="stylesheet"]');
-  cssFile.setAttribute('href', '{{ "assets/css/just-the-docs-" | relative_url }}' + theme + '.css');
+  var href = function(name) {
+    return '{{ "/assets/css/just-the-docs-" | relative_url }}' + name + '.css';
+  };
+  var oldLinks = document.querySelectorAll('link[data-jtd-theme]');
+  if (oldLinks.length === 0) {
+    document.querySelector('[rel="stylesheet"]').setAttribute('href', href(theme === 'auto' ? 'light' : theme));
+    return;
+  }
+  var names = theme === 'auto' ? ['light', 'dark'] : [theme];
+  var pending = names.length;
+  var newLinks = [];
+  names.forEach(function(name) {
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href(name);
+    link.setAttribute('data-jtd-theme', name);
+    if (theme === 'auto') {
+      link.media = '(prefers-color-scheme: ' + name + ')';
+    }
+    // The old stylesheets stay until all new ones have loaded, or if one fails.
+    link.addEventListener('load', function() {
+      if (--pending === 0) {
+        oldLinks.forEach(function(oldLink) { oldLink.remove(); });
+        {%- if site.color_scheme_options.enable_switch %}
+        updateThemeSwitch();
+        {%- endif %}
+      }
+    });
+    link.addEventListener('error', function() {
+      newLinks.forEach(function(newLink) { newLink.remove(); });
+    });
+    newLinks.push(link);
+    oldLinks[0].before(link);
+  });
 }
+
+{%- if site.color_scheme_options.enable_switch %}
+
+{%- if site.color_scheme_options.switch_options %}
+var jtdThemeSwitchOptions = {{ site.color_scheme_options.switch_options | jsonify }};
+{%- else %}
+var jtdThemeSwitchOptions = ['auto', 'light', 'dark'];
+{%- endif %}
+
+function nextTheme() {
+  var themes = jtdThemeSwitchOptions;
+  return themes[(themes.indexOf(jtd.getTheme()) + 1) % themes.length];
+}
+
+function updateThemeSwitch() {
+  var button = document.getElementById('color-scheme-switch');
+  if (!button) return;
+  var theme = jtd.getTheme();
+  var icon = theme === 'auto' || theme === 'dark' ? theme : 'light';
+  button.querySelector('use').setAttribute('href', '#svg-' + icon);
+  button.setAttribute('aria-label', 'Color scheme: ' + theme + '. Switch to ' + nextTheme() + '.');
+}
+
+jtd.switchThemeButton = function() {
+  var theme = nextTheme();
+  jtd.setTheme(theme);
+  {%- if site.color_scheme_options.enable_localstorage %}
+  try {
+    window.localStorage.setItem({{ 'jtd-theme' | append: site.baseurl | jsonify }}, theme);
+  } catch (e) {}
+  {%- endif %}
+}
+
+function initSwitchThemeButton() {
+  var button = document.getElementById('color-scheme-switch');
+  if (!button) return;
+  updateThemeSwitch();
+  jtd.addEvent(button, 'click', jtd.switchThemeButton);
+}
+{%- endif %}
 
 // Note: pathname can have a trailing slash on a local jekyll server
 // and not have the slash on GitHub Pages
@@ -582,6 +660,9 @@ jtd.onReady(function(){
   }
   {%- if site.search_enabled != false %}
   initSearch();
+  {%- endif %}
+  {%- if site.color_scheme_options.enable_switch %}
+  initSwitchThemeButton();
   {%- endif %}
 });
 

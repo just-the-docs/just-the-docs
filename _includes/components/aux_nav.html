@@ -11,5 +11,23 @@
         </a>
       </li>
     {% endfor %}
+    {% if site.color_scheme_options and site.color_scheme_options.enable_switch %}
+    <li class="aux-nav-list-item">
+      <button id="color-scheme-switch" class="site-button color-scheme-switch-theme-button" aria-label="Switch color scheme">
+        <svg aria-hidden="true" class="site-button-icon"><use href="#svg-{{ site.color_scheme | default: 'light' }}"></use></svg>
+      </button>
+      {% if site.color_scheme_options.enable_localstorage %}
+      <script>
+        /* The icon of a scheme stored with the switch, before the page is shown (see head.html). */
+        (function () {
+          var theme = document.documentElement.getAttribute('data-jtd-theme');
+          if (!theme) return;
+          var icon = theme === 'auto' || theme === 'dark' ? theme : 'light';
+          document.querySelector('#color-scheme-switch use').setAttribute('href', '#svg-' + icon);
+        })();
+      </script>
+      {% endif %}
+    </li>
+    {% endif %}
   </ul>
 </nav>
