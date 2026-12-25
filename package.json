@@ -13,7 +13,7 @@
   },
   "scripts": {
     "lint": "npm-run-all --parallel --continue-on-error lint:*",
-    "lint:css": "stylelint '**/*.scss'",
+    "lint:css": "stylelint '**/*.scss' --ignore-pattern '_sass/vendor'",
     "lint:formatting": "prettier --check '**/*.{scss,js,json}'",
     "format": "prettier --write '**/*.{scss,js,json}'",
     "test": "npm run lint"
