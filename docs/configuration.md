@@ -198,7 +198,7 @@ callouts:
     color: red
 ```
 
-This uses the color `$red-300` for the title and left border, and `$red-000` for the other borders. You can then style a paragraph as a `warning` callout like this:
+In the default light scheme, the title and left border use `$red-300`. The other borders use `$red-000`. The following example styles a paragraph as a `warning` callout.
 
 ```markdown
 {: .warning }
@@ -215,10 +215,12 @@ $pink-000: #f77ef1;
 $pink-300: #dd2cd4;
 ```
 
-You can also adjust the overall level of callouts. Both color schemes use `300` color level for the title and left border. The difference is for the rest of the border:
+The title and left border use the `300` color level by default. For better contrast, the dark scheme uses lighter shades of `grey-dk`, `purple`, `blue`, `green`, and `red`. Custom colors keep their `300` level in both schemes.
 
-- `quiet` (the default when using the `light` or custom color schemes) uses `-000` as the outline
-- `loud` (the default when using the `dark` color scheme) uses `-300` as the outline
+Set `callouts_level` to adjust the other borders.
+
+- `quiet` (the default for light and custom schemes) uses the `000` color level.
+- `loud` (the default for the dark scheme) matches the title and left border.
 
 See [Callouts]({% link docs/ui-components/callouts.md %}) for more information. The colors used in the theme are further described in [Color Utilities]({% link docs/utilities/color.md %}).
 

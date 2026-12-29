@@ -75,3 +75,14 @@ ALL_PAGES.each do |path|
     # end
   end
 end
+
+describe 'The dark color scheme', :js, type: :feature do
+  it 'provides sufficient contrast for callout titles' do
+    visit('/docs/ui-components/callouts/')
+    page.execute_script('jtd.setTheme("dark")')
+    expect(page).to have_css('html', style: { 'color-scheme' => 'dark' })
+    expect(page).to be_axe_clean
+      .within('.note-title', '.important-title')
+      .checking_only('color-contrast')
+  end
+end

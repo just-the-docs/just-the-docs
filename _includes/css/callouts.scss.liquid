@@ -1,21 +1,22 @@
 {%- comment -%}
   {% include css/callouts.scss.liquid color_scheme = string %}
-  produces SCSS for all the callouts in site.callouts. For the "dark"
-  color scheme, the levels of the text and background colors are reversed.
+  produces SCSS for all the callouts in site.callouts.
 {%- endcomment -%}
-
-{%- assign callout_background_hue = "000" -%}
-{%- assign callout_color_hue = "300" -%}
-{%- if site.callouts_level == "loud" or include.color_scheme == "dark" and site.callouts_level != "quiet" -%}
-  {%- assign callout_background_hue = "300" -%}
-  {%- assign callout_color_hue = "300" -%}
-{%- endif -%}
+{%- assign dark_callout_colors = "grey-dk purple blue green red" | split: " " -%}
 
 div.opaque {
   background-color: $body-background-color;
 }
 
 {%- for callout in site.callouts %}
+  {%- assign callout_color_hue = "300" -%}
+  {%- if include.color_scheme == "dark" and dark_callout_colors contains callout[1].color -%}
+    {%- assign callout_color_hue = "callout" -%}
+  {%- endif -%}
+  {%- assign callout_background_hue = "000" -%}
+  {%- if site.callouts_level == "loud" or include.color_scheme == "dark" and site.callouts_level != "quiet" -%}
+    {%- assign callout_background_hue = callout_color_hue -%}
+  {%- endif %}
 
 p.{{ callout[0] }}, blockquote.{{ callout[0] }} {
     border: 1px ${{ callout[1].color }}-{{ callout_background_hue }} solid;
