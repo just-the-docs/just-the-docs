@@ -1,6 +1,6 @@
 ---
 ---
-{%- if site.color_scheme and site.color_scheme != "nil" -%}
+{%- if site.color_scheme and site.color_scheme != "nil" and site.color_scheme != "auto" -%}
   {%- assign color_scheme = site.color_scheme -%}
 {%- else -%}
   {%- assign color_scheme = "light" -%}
@@ -9,9 +9,8 @@
 {%- capture newline %}
 {% endcapture -%}
 
-{%- capture scss -%}
-{% include css/just-the-docs.scss.liquid color_scheme=color_scheme %}
-.site-nav ul li a {
+{%- capture nav_rule -%}
+NAV_SELECTOR {
   background-image: linear-gradient(
     -90deg,
     rgba($feedback-color, 1) 0%,
@@ -21,4 +20,36 @@
 }
 {%- endcapture -%}
 
-{{ scss | scssify | split: newline | slice: -3, 3 | join: newline }}
+{%- capture scss -%}
+{% include css/just-the-docs.scss.liquid color_scheme=color_scheme %}
+{{ nav_rule }}
+{%- endcapture -%}
+{%- assign css = scss | scssify | split: newline | slice: -3, 3 | join: newline -%}
+
+{%- capture scss -%}
+{% include css/just-the-docs.scss.liquid color_scheme="light" %}
+{{ nav_rule }}
+{%- endcapture -%}
+{%- assign light_css = scss | scssify | split: newline | slice: -3, 3 | join: newline -%}
+
+{%- capture scss -%}
+{% include css/just-the-docs.scss.liquid color_scheme="dark" %}
+{{ nav_rule }}
+{%- endcapture -%}
+{%- assign dark_css = scss | scssify | split: newline | slice: -3, 3 | join: newline -%}
+
+{{ css | replace: "NAV_SELECTOR", ".site-nav ul li a" }}
+
+{%- comment -%}
+  With "auto", the dark highlight for dark systems. A scheme chosen with the switch is marked on
+  the html element by the inline script in head.html.
+{%- endcomment -%}
+{%- if site.color_scheme == "auto" %}
+@media (prefers-color-scheme: dark) {
+{{ dark_css | replace: "NAV_SELECTOR", "html:not([data-jtd-theme=light]) .site-nav ul li a" }}
+}
+{%- endif -%}
+{%- if site.color_scheme_options.enable_localstorage %}
+{{ light_css | replace: "NAV_SELECTOR", "html[data-jtd-theme=light] .site-nav ul li a" }}
+{{ dark_css | replace: "NAV_SELECTOR", "html[data-jtd-theme=dark] .site-nav ul li a" }}
+{%- endif %}

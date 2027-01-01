@@ -16,7 +16,7 @@ nav_order: 6
 
 ## Color schemes
 
-Just the Docs supports two color schemes: light (default), and dark.
+Just the Docs supports two color schemes, light (default) and dark, and can follow the visitor's system setting with `auto`.
 
 To enable a color scheme, set the `color_scheme` parameter in your site's `_config.yml` file:
 
@@ -33,8 +33,13 @@ color_scheme: dark
 <script>
 const toggleDarkMode = document.querySelector('.js-toggle-dark-mode');
 
+function isDark() {
+  var theme = jtd.getTheme();
+  return theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
 jtd.addEvent(toggleDarkMode, 'click', function(){
-  if (jtd.getTheme() === 'dark') {
+  if (isDark()) {
     jtd.setTheme('light');
     toggleDarkMode.textContent = 'Preview dark color scheme';
   } else {
@@ -43,6 +48,28 @@ jtd.addEvent(toggleDarkMode, 'click', function(){
   }
 });
 </script>
+
+### Automatic color scheme
+
+With `color_scheme: auto`, the site uses the light or the dark scheme, whichever matches the visitor's system setting (`prefers-color-scheme`).
+
+```yaml
+color_scheme: auto
+```
+
+### Color scheme switch
+
+A button in the header can switch between color schemes. Each click selects the next scheme in `switch_options`. With `enable_localstorage`, the browser remembers the choice for the next visit.
+
+```yaml
+color_scheme: auto
+color_scheme_options:
+  enable_localstorage: true
+  enable_switch: true
+  switch_options: ["auto", "light", "dark"] # default
+```
+
+A custom scheme in `switch_options` needs its own stylesheet, see [Switchable custom scheme](#switchable-custom-scheme).
 
 ### deprecated: `legacy_light`
 {: .d-inline-block .no_toc }
